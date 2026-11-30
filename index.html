@@ -17825,7 +17825,7 @@ if (!window.ecoOrderModelsInstalledV1) {
 
         element(
           "h4",
-          "3D shkaf — " + size.join(" × ") + " mm",
+          (item?.kind === "kupe" ? "Shkaf-kupe — " : "3D shkaf — ") + size.join(" × ") + " mm",
           card
         );
 
@@ -17861,7 +17861,7 @@ if (!window.ecoOrderModelsInstalledV1) {
         );
 
         const url = new URL(
-          "./dizayn3d.html",
+        item?.kind === "kupe" ? "./kupe3d.html" : "./dizayn3d.html",  
           location.href
         );
 
