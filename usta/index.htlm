@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eco Mebel — Usta</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f3f4f6;color:#111827}
+header{background:#164e63;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header b{font-size:18px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:#0e7490;color:#fff}
+button.sec{background:#e5e7eb;color:#111827}
+button:disabled{opacity:.5;cursor:default}
+input,select{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;max-width:100%}
+.box{max-width:420px;margin:12vh auto;background:#fff;padding:24px;border-radius:16px;box-shadow:0 4px 20px #0001}
+.box h2{margin-top:0}
+.box input{width:100%;margin:6px 0 12px}
+.msg{min-height:20px;font-size:14px;margin-top:8px}
+.err{color:#b91c1c}.ok{color:#15803d}
+.wrap{max-width:900px;margin:0 auto;padding:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.bar input{flex:1;min-width:160px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 6px #0001}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:6px}
+.num{font-weight:700;font-size:18px}
+.row{margin:4px 0;font-size:15px}
+.row span{color:#6b7280}
+.mats{background:#f8fafc;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;background:#e5e7eb;font-size:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+a.tel{color:#0e7490;font-weight:600;text-decoration:none}
+#modal{position:fixed;inset:0;background:#0007;display:none;align-items:flex-start;justify-content:center;z-index:10;overflow:auto;padding:16px}
+#modal .m{background:#fff;border-radius:16px;padding:16px;width:100%;max-width:560px;margin:auto}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #eef2f7}
+.mrow input{width:100px;text-align:right}
+.mlist{max-height:50vh;overflow:auto;margin:8px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="loginView" hidden>
+  <div class="box">
+    <h2>Eco Mebel — Usta kirishi</h2>
+    <label>Telefon raqam</label>
+    <input id="tel" type="tel" inputmode="tel" placeholder="90 123 45 67" autocomplete="username">
+    <label>Parol</label>
+    <input id="parol" type="password" autocomplete="current-password">
+    <button id="kirishBtn" style="width:100%">Kirish</button>
+    <div id="loginMsg" class="msg"></div>
+  </div>
+</div>
+
+<div id="appView" hidden>
+  <header>
+    <b>Zakazlar</b>
+    <div><span id="ustaIsm"></span> <button class="sec" id="chiqishBtn">Chiqish</button></div>
+  </header>
+  <div class="wrap">
+    <div class="bar">
+      <input id="qidiruv" placeholder="Raqam, mijoz yoki mebel bo'yicha qidirish">
+      <select id="filtr">
+        <option value="faol">Faol zakazlar</option>
+        <option value="hammasi">Hammasi</option>
+      </select>
+    </div>
+    <div id="xabar" class="msg"></div>
+    <div id="royxat"></div>
+  </div>
+</div>
+
+<div id="modal">
+  <div class="m">
+    <h3 id="mSarlavha" style="margin-top:0"></h3>
+    <input id="mQidiruv" placeholder="Material qidirish" style="width:100%">
+    <div id="mRoyxat" class="mlist"></div>
+    <div id="mXabar" class="msg"></div>
+    <div class="actions">
+      <button id="mSaqla">Saqlash</button>
+      <button class="sec" id="mYop">Yopish</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, onSnapshot, updateDoc, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDRohvTKAXBa1y8IywkUZD00ZmKgw746Ug",
+  authDomain: "eco-mebel.firebaseapp.com",
+  projectId: "eco-mebel",
+  storageBucket: "eco-mebel.firebasestorage.app",
+  messagingSenderId: "55907548196",
+  appId: "1:55907548196:web:318de523be887425feecb1"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+const USTA_HOLAT = [["yangi","Yangi"],["ishlab_chiqarishda","Ishlab chiqarishda"],["tayyor","Tayyor"]];
+const HOLAT_NOM = { yangi:"Yangi", ishlab_chiqarishda:"Ishlab chiqarishda", tayyor:"Tayyor", topshirildi:"Topshirildi", bekor_qilindi:"Bekor qilindi" };
+
+let zakazlar = [], materiallar = [], unsubs = [], miqdorlar = new Map(), joriyZakaz = null, band = false;
+
+function normHolat(h){
+  if (h === "topshirilgan") return "topshirildi";
+  if (h === "bekor") return "bekor_qilindi";
+  return h || "yangi";
+}
+function yopiq(z){
+  return z.arxivlangan === true || z.arxiv === true || !USTA_HOLAT.some(([k]) => k === normHolat(z.holat));
+}
+function msg(el, text, cls){ el.textContent = text; el.className = "msg " + (cls || ""); }
+
+/* Kirish */
+$("kirishBtn").addEventListener("click", async () => {
+  const tel = $("tel").value.trim();
+  const parol = $("parol").value;
+  let email;
+  if (tel.includes("@")) email = tel;
+  else {
+    let d = tel.replace(/\D/g, "");
+    if (d.length === 9) d = "998" + d;
+    email = d + "@ecomebel.uz";
+  }
+  if (!tel || !parol) return msg($("loginMsg"), "Raqam va parolni kiriting.", "err");
+  $("kirishBtn").disabled = true;
+  msg($("loginMsg"), "Kirilmoqda...");
+  try { await signInWithEmailAndPassword(auth, email, parol); }
+  catch (e) { msg($("loginMsg"), "Raqam yoki parol noto'g'ri.", "err"); }
+  finally { $("kirishBtn").disabled = false; }
+});
+$("parol").addEventListener("keydown", e => { if (e.key === "Enter") $("kirishBtn").click(); });
+$("chiqishBtn").addEventListener("click", () => signOut(auth));
+
+function stopListeners(){ unsubs.forEach(u => u()); unsubs = []; zakazlar = []; materiallar = []; }
+
+onAuthStateChanged(auth, async user => {
+  stopListeners();
+  if (!user) { $("appView").hidden = true; $("loginView").hidden = false; return; }
+  try {
+    const s = await getDoc(doc(db, "ustaAkkauntlar", user.uid));
+    if (!s.exists() || s.data().faol !== true) {
+      await signOut(auth);
+      $("loginView").hidden = false; $("appView").hidden = true;
+      msg($("loginMsg"), "Bu akkaunt usta sifatida yoqilmagan.", "err");
+      return;
+    }
+    $("ustaIsm").textContent = s.data().ism || "";
+  } catch (e) {
+    await signOut(auth);
+    msg($("loginMsg"), "Tekshirishda xatolik: " + (e.code || e.message), "err");
+    return;
+  }
+  $("loginView").hidden = true; $("appView").hidden = false;
+  unsubs.push(onSnapshot(collection(db, "zakazlar"),
+    snap => { zakazlar = snap.docs.map(d => ({ id: d.id, ...d.data() })); chiz(); },
+    e => msg($("xabar"), "Zakazlarni o'qib bo'lmadi: " + (e.code || e.message), "err")));
+  unsubs.push(onSnapshot(collection(db, "materiallar"),
+    snap => { materiallar = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.nom).localeCompare(String(b.nom))); },
+    e => msg($("xabar"), "Materiallarni o'qib bo'lmadi: " + (e.code || e.message), "err")));
+});
+
+/* Zakazlar ro'yxati */
+$("qidiruv").addEventListener("input", chiz);
+$("filtr").addEventListener("change", chiz);
+
+function qator(label, value){
+  const p = document.createElement("div"); p.className = "row";
+  const s = document.createElement("span"); s.textContent = label + ": ";
+  p.appendChild(s); p.appendChild(document.createTextNode(value));
+  return p;
+}
+
+function chiz(){
+  const q = $("qidiruv").value.trim().toLowerCase();
+  const faolgina = $("filtr").value === "faol";
+  const items = zakazlar
+    .filter(z => !faolgina || !yopiq(z))
+    .filter(z => !q || [z.zakazRaqami, z.ism, z.mebel, z.telefon].join(" ").toLowerCase().includes(q))
+    .sort((a, b) => (b.zakazRaqami || 0) - (a.zakazRaqami || 0));
+  const box = $("royxat");
+  box.replaceChildren();
+  if (!items.length) { const p = document.createElement("p"); p.textContent = "Zakaz topilmadi."; box.appendChild(p); return; }
+
+  for (const z of items) {
+    const card = document.createElement("div"); card.className = "card";
+    const top = document.createElement("div"); top.className = "top";
+    const num = document.createElement("div"); num.className = "num"; num.textContent = "№" + (z.zakazRaqami ?? "?");
+    top.appendChild(num);
+
+    const h = normHolat(z.holat);
+    if (yopiq(z)) {
+      const b = document.createElement("span"); b.className = "badge";
+      b.textContent = (z.arxivlangan === true || z.arxiv === true) ? "Arxiv" : (HOLAT_NOM[h] || h);
+      top.appendChild(b);
+    } else {
+      const sel = document.createElement("select");
+      for (const [k, n] of USTA_HOLAT) { const o = document.createElement("option"); o.value = k; o.textContent = n; sel.appendChild(o); }
+      sel.value = h;
+      sel.addEventListener("change", async () => {
+        const yangi = sel.value;
+        if (!confirm("Zakaz №" + z.zakazRaqami + " holatini «" + HOLAT_NOM[yangi] + "»ga o'zgartirasizmi?")) { sel.value = h; return; }
+        sel.disabled = true;
+        try { await updateDoc(doc(db, "zakazlar", z.id), { holat: yangi }); msg($("xabar"), "Holat saqlandi.", "ok"); }
+        catch (e) { sel.value = h; msg($("xabar"), "Holat saqlanmadi: " + (e.code || e.message), "err"); }
+        finally { sel.disabled = false; }
+      });
+      top.appendChild(sel);
+    }
+    card.appendChild(top);
+
+    card.appendChild(qator("Mijoz", z.ism || "—"));
+    const tr = document.createElement("div"); tr.className = "row";
+    const ts = document.createElement("span"); ts.textContent = "Telefon: "; tr.appendChild(ts);
+    if (z.telefon) { const a = document.createElement("a"); a.className = "tel"; a.href = "tel:" + String(z.telefon).replace(/[^\d+]/g, ""); a.textContent = z.telefon; tr.appendChild(a); }
+    else tr.appendChild(document.createTextNode("—"));
+    card.appendChild(tr);
+    card.appendChild(qator("Mebel", z.mebel || "—"));
+    if (z.olcham) card.appendChild(qator("O'lcham", z.olcham));
+    if (z.izoh) card.appendChild(qator("Izoh", z.izoh));
+    if (z.topshirishSanasi) card.appendChild(qator("Topshirish sanasi", z.topshirishSanasi));
+
+    const rows = Array.isArray(z.materialHisobi?.qatorlar) ? z.materialHisobi.qatorlar : [];
+    const mats = document.createElement("div"); mats.className = "mats";
+    if (!rows.length) mats.textContent = "Materiallar kiritilmagan.";
+    else {
+      const t = document.createElement("b"); t.textContent = "Materiallar:"; mats.appendChild(t);
+      for (const r of rows) { const d = document.createElement("div"); d.textContent = r.nom + ": " + r.miqdor + " " + r.birlik; mats.appendChild(d); }
+    }
+    card.appendChild(mats);
+
+    if (!yopiq(z)) {
+      const act = document.createElement("div"); act.className = "actions";
+      const btn = document.createElement("button"); btn.textContent = "Material qo'shish";
+      btn.addEventListener("click", () => ochModal(z));
+      act.appendChild(btn); card.appendChild(act);
+    }
+    box.appendChild(card);
+  }
+}
+
+/* Material oynasi */
+function pendingKey(zid){ return "ustaPending_" + auth.currentUser.uid + "_" + zid; }
+
+function ochModal(z){
+  joriyZakaz = z; miqdorlar = new Map();
+  $("mSarlavha").textContent = "Zakaz №" + z.zakazRaqami + " — material qo'shish";
+  $("mQidiruv").value = ""; msg($("mXabar"), "");
+  const p = localStorage.getItem(pendingKey(z.id));
+  if (p) msg($("mXabar"), "Oldingi tugallanmagan amal bor. «Saqlash» tugmasi uni yakunlaydi. Miqdorlarni qayta kiritmang.", "err");
+  mChiz(); $("modal").style.display = "flex";
+}
+$("mYop").addEventListener("click", () => { if (!band) $("modal").style.display = "none"; });
+$("mQidiruv").addEventListener("input", mChiz);
+
+function mChiz(){
+  const q = $("mQidiruv").value.trim().toLowerCase();
+  const box = $("mRoyxat"); box.replaceChildren();
+  for (const m of materiallar.filter(m => !q || String(m.nom).toLowerCase().includes(q))) {
+    const r = document.createElement("div"); r.className = "mrow";
+    const l = document.createElement("span"); l.textContent = m.nom + " (" + m.birlik + ")";
+    const i = document.createElement("input"); i.type = "number"; i.min = "0"; i.step = "0.01"; i.inputMode = "decimal";
+    i.value = miqdorlar.get(m.id) ?? "";
+    i.addEventListener("input", () => { if (i.value === "") miqdorlar.delete(m.id); else miqdorlar.set(m.id, i.value); });
+    r.appendChild(l); r.appendChild(i); box.appendChild(r);
+  }
+}
+
+const qty = v => {
+  const s = Number(v), y = Math.round(s * 100);
+  if (!Number.isFinite(s) || s < 0 || !Number.isSafeInteger(y) || y > 1000000000 || Math.abs(s * 100 - y) > 1e-6)
+    throw new Error("Miqdor manfiy bo'lmasin va ko'pi bilan 2 kasr xonali bo'lsin.");
+  return y;
+};
+const money = v => {
+  if (!Number.isSafeInteger(v) || v < 0) throw new Error("Material summasi noto'g'ri.");
+  return v;
+};
+
+$("mSaqla").addEventListener("click", async () => {
+  if (band || !joriyZakaz) return;
+  const z = joriyZakaz, uid = auth.currentUser.uid, key = pendingKey(z.id);
+  band = true; $("mSaqla").disabled = true;
+  try {
+    let op = JSON.parse(localStorage.getItem(key) || "null");
+    if (op) {
+      if (!confirm("Oldingi tugallanmagan amal topildi:\n" + op.rows.map(r => r.nom + ": +" + r.miqdor + " " + r.birlik).join("\n") + "\n\nShuni yakunlaymizmi?")) { band = false; $("mSaqla").disabled = false; return; }
+    } else {
+      const rows = [];
+      for (const m of materiallar) {
+        const m100 = qty(miqdorlar.get(m.id) || 0);
+        if (m100 === 0) continue;
+        const narx = Number(m.narx);
+        if (!Number.isFinite(narx) || narx < 0) throw new Error(m.nom + ": material narxi noto'g'ri. Adminga ayting.");
+        rows.push({ materialId: m.id, nom: m.nom, birlik: m.birlik, narx, miqdor: m100 / 100, summaHisob: money(Math.round(narx * m100)) });
+      }
+      if (!rows.length) throw new Error("Kamida bitta material miqdorini kiriting.");
+      if (rows.length > 30) throw new Error("Bir amalda ko'pi bilan 30 xil material.");
+      if (!confirm("Zakaz №" + z.zakazRaqami + " — " + (z.ism || "Mijoz") + "\n" + rows.map(r => r.nom + ": +" + r.miqdor + " " + r.birlik).join("\n") + "\n\nOmbordan shu miqdor ayriladi. Qo'shilsinmi?")) { band = false; $("mSaqla").disabled = false; return; }
+      op = { uid, number: z.zakazRaqami, orderId: z.id, id: doc(collection(db, "zakazlar")).id, rows };
+      const txt = JSON.stringify(op);
+      localStorage.setItem(key, txt);
+      if (localStorage.getItem(key) !== txt) throw new Error("Takroriy saqlash himoyasi yozilmadi. Amal yuborilmadi.");
+    }
+    msg($("mXabar"), "Saqlanmoqda. Kuting...");
+    await qosh(op, uid);
+    localStorage.removeItem(key);
+    miqdorlar = new Map(); mChiz();
+    msg($("mXabar"), "Saqlandi. Takror kiritmang.", "ok");
+  } catch (e) {
+    msg($("mXabar"), "Amal tasdiqlanmadi: " + (e.message || e.code) + ". Agar amal kutilayotgan bo'lsa, «Saqlash» orqali yakunlang. Miqdorlarni qayta kiritmang.", "err");
+  } finally { band = false; $("mSaqla").disabled = false; }
+});
+
+async function qosh(op, uid){
+  const ref = doc(db, "zakazlar", op.orderId);
+  await runTransaction(db, async tx => {
+    if (auth.currentUser?.uid !== uid || op.uid !== uid) throw new Error("Hisob o'zgardi. Qayta kiring.");
+    const snap = await tx.get(ref);
+    if (!snap.exists()) throw new Error("Zakaz topilmadi.");
+    const z = snap.data();
+    if (z.zakazRaqami !== op.number) throw new Error("Zakaz raqami mos emas.");
+    const old = z.materialHisobi || {};
+    const done = Array.isArray(old.qoshishAmallari) ? [...old.qoshishAmallari] : [];
+    if (done.includes(op.id)) return;
+    if (yopiq(z)) throw new Error("Arxivdagi, topshirilgan yoki bekor qilingan zakazga material qo'shilmaydi.");
+    if (old.qatorlar != null && !Array.isArray(old.qatorlar)) throw new Error("Eski materiallar hisobi noto'g'ri.");
+    const rows = (old.qatorlar || []).map(q => ({ ...q }));
+    let oldTotal = 0;
+    for (const q of rows) {
+      if (typeof q.materialId !== "string" || !q.materialId || !Number.isFinite(q.narx) || q.narx < 0) throw new Error("Eski material yozuvi noto'g'ri.");
+      const s = money(q.summaHisob);
+      if (s !== Math.round(q.narx * qty(q.miqdor))) throw new Error("Eski material miqdori va summasi mos emas.");
+      oldTotal = money(oldTotal + s);
+    }
+    if (old.jamiHisob != null && money(old.jamiHisob) !== oldTotal) throw new Error("Eski materiallar jami mos emas. Adminga ayting.");
+
+    const ids = new Set(), writes = [];
+    for (const q of op.rows) {
+      if (!q || typeof q.materialId !== "string" || !q.materialId || q.materialId.includes("/") || ids.has(q.materialId) ||
+          typeof q.nom !== "string" || typeof q.birlik !== "string" || !Number.isFinite(q.narx) || q.narx < 0)
+        throw new Error("Material yozuvi noto'g'ri yoki takrorlangan.");
+      ids.add(q.materialId);
+      const m100 = qty(q.miqdor);
+      if (m100 === 0) throw new Error("Miqdor 0 bo'lmasin.");
+      if (money(q.summaHisob) !== Math.round(q.narx * m100)) throw new Error("Summa mos emas.");
+      const qref = doc(db, "omborQoldiqlari", q.materialId);
+      const qs = await tx.get(qref);
+      if (!qs.exists()) throw new Error(q.nom + ": boshlang'ich ombor qoldig'i kiritilmagan.");
+      const cur = qs.data().qoldiq100;
+      if (!Number.isSafeInteger(cur) || cur < 0 || cur > 1000000000 || cur < m100) throw new Error(q.nom + ": ombor qoldig'i yetarli emas.");
+      writes.push({ ref: qref, next: cur - m100 });
+      const match = rows.find(e => e.materialId === q.materialId && e.narx === q.narx && e.birlik === q.birlik);
+      if (match) {
+        const j = qty(match.miqdor) + m100;
+        match.miqdor = j / 100;
+        match.summaHisob = money(match.summaHisob + q.summaHisob);
+      } else rows.push({ ...q });
+    }
+    const total = rows.reduce((j, q) => money(j + q.summaHisob), 0);
+    for (const w of writes) tx.update(w.ref, { qoldiq100: w.next });
+    tx.update(ref, { materialHisobi: { ...old, qatorlar: rows, jamiHisob: total, pulBirligi: "TJS", userId: uid, yangilanganVaqt: serverTimestamp(), qoshishAmallari: [...done, op.id] } });
+  });
+}
+</script>
+</body>
+</html>
