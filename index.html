@@ -744,9 +744,8 @@ body > h1 + p {
 <div id="loginSection">
 <input
   id="email"
-  type="email"
-  placeholder="Email manzil"
->
+  type="text"
+  placeholder="Telefon raqam yoki email">
 <br><br>
 
 <input
@@ -764,8 +763,59 @@ body > h1 + p {
 </div>
 
 <div id="asosiySahifa">
+<style>
+  .eco-brend {
+    text-align: center;
+    margin: 10px 0 22px;
+  }
 
-<h2>Eco Mebel bosh sahifasi</h2>
+  .eco-brend-nom {
+    margin: 0;
+    font-size: 44px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    background: linear-gradient(
+      100deg,
+      #8a5a00 0%,
+      #c9971c 25%,
+      #ffe58a 45%,
+      #fff6c8 50%,
+      #ffe58a 55%,
+      #c9971c 75%,
+      #8a5a00 100%
+    );
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    animation: ecoYaltirash 3.5s linear infinite;
+    filter: drop-shadow(0 1px 1px rgba(120, 80, 0, 0.35));
+  }
+
+  .eco-brend-muallif {
+    margin: 4px 0 0;
+    font-size: 15px;
+    font-style: italic;
+    letter-spacing: 1px;
+    color: #8a6a1f;
+  }
+
+  @keyframes ecoYaltirash {
+    0% { background-position: 150% 0; }
+    100% { background-position: -100% 0; }
+  }
+
+  @media (max-width: 600px) {
+    .eco-brend-nom { font-size: 32px; }
+  }
+</style>
+
+<div class="eco-brend">
+  <h1 class="eco-brend-nom">ECO MEBEL</h1>
+  <p class="eco-brend-muallif">by Islomjon Hojiboev</p>
+</div>
+
 <nav
   id="boshSahifaMenyusi"
   aria-label="Asosiy bo‘limlar"
@@ -3183,15 +3233,42 @@ delete ecoDetail.dataset.modelOrderId;
   zakazlarniFiltrlash();
 
   /* 16-QISM TUGADI. DAVOMI PASTIGA QO‘YILADI. */
+/* Usta bo'lsa, usta sahifasiga o'tkazish */
+
+onAuthStateChanged(
+auth,
+async (user) => {
+if (
+!user ||
+user.uid === "xtD3NXgcHcbKRWx9WTclzNXMn4S2"
+) return;
+
+  try {
+    const s = await getDocFromServer(
+      doc(db, "ustaAkkauntlar", user.uid)
+    );
+
+    if (s.exists() && s.data().faol === true) {
+      window.location.replace("./usta/");
+    }
+  } catch (e) {}
+}
+);
 /* Hisobga kirish */
 
   loginBtn.addEventListener(
     "click",
     async () => {
       if (loginBtn.disabled) return;
+let email =
+    emailInput.value.trim();
 
-      const email =
-        emailInput.value.trim();
+  if (email && !email.includes("@")) {
+    email =
+      email.replace(/\D/g, "") +
+      "@ecomebel.tj";
+  }
+    
 
       const password =
         passwordInput.value;
