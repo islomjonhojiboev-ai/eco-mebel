@@ -740,6 +740,20 @@ body > h1 + p {
 
 <!-- 4-QISM TUGADI. DAVOMI PASTIGA QO‘YILADI. -->
   <body>
+<style>
+  body.rol-usta #boshSahifaMenyusi button[data-bolim="yangi"],
+  body.rol-usta #boshSahifaMenyusi button[data-bolim="xarajatlar"],
+  body.rol-usta #boshSahifaMenyusi button[data-bolim="qarzdorlar"],
+  body.rol-usta #boshSahifaMenyusi button[data-bolim="material"],
+  body.rol-usta #boshSahifaMenyusi button[data-bolim="ombor"],
+  body.rol-usta #boshSahifaMenyusi button[data-bolim="ustalar"],
+  body.rol-usta .statistika-karta:has(#statBugungiTushum),
+  body.rol-usta .statistika-karta:has(#statBugungiXarajat),
+  body.rol-usta .statistika-karta:has(#statKunlikPulFarqi) {
+    display: none !important;
+  }
+</style>
+
 <div id="loginSection">
 <div class="eco-brend">
   <h1 class="eco-brend-nom">ECO MEBEL</h1>
@@ -3237,15 +3251,17 @@ delete ecoDetail.dataset.modelOrderId;
   zakazlarniFiltrlash();
 
   /* 16-QISM TUGADI. DAVOMI PASTIGA QO‘YILADI. */
-/* Usta bo'lsa, usta sahifasiga o'tkazish */
+/* Usta rolini aniqlash */
 
 onAuthStateChanged(
 auth,
 async (user) => {
-if (
-!user ||
-user.uid === "xtD3NXgcHcbKRWx9WTclzNXMn4S2"
-) return;
+document.body.classList.remove("rol-usta");
+
+  if (
+    !user ||
+    user.uid === "xtD3NXgcHcbKRWx9WTclzNXMn4S2"
+  ) return;
 
   try {
     const s = await getDocFromServer(
@@ -3253,7 +3269,7 @@ user.uid === "xtD3NXgcHcbKRWx9WTclzNXMn4S2"
     );
 
     if (s.exists() && s.data().faol === true) {
-      window.location.replace("./usta/");
+      document.body.classList.add("rol-usta");
     }
   } catch (e) {}
 }
