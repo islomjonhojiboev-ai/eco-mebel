@@ -123,8 +123,8 @@ $("kirishBtn").addEventListener("click", async () => {
   if (tel.includes("@")) email = tel;
   else {
     let d = tel.replace(/\D/g, "");
-    if (d.length === 9) d = "998" + d;
-    email = d + "@ecomebel.uz";
+    
+    email = d + "@ecomebel.tj";
   }
   if (!tel || !parol) return msg($("loginMsg"), "Raqam va parolni kiriting.", "err");
   $("kirishBtn").disabled = true;
