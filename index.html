@@ -1,17 +1,102 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-);
+ <script>
+(function () {
+  var OWNER = "xtD3NXgcHcbKR" + "Wx9WTclzNXMn4S2";
+  window.ECO_OWNER_UID = OWNER;
 
-html = html.replace("<html ", '<html data-eco-staff="1" ');
+  var staff = null;
+  try { staff = localStorage.getItem("eco-staff-uid"); } catch (e) {}
 
-document.open();
-document.write(html);
-document.close();
-} catch (e) {
-console.warn("Usta rejimi yoqilmadi", e);
-}
+  window.ECO_ME = staff || OWNER;
+  window.ECO_IS_OWNER = !staff || staff === OWNER;
+
+  if (
+    !staff ||
+    staff === OWNER ||
+    document.documentElement.hasAttribute("data-eco-staff")
+  ) {
+    return;
+  }
+
+  try {
+    var x = new XMLHttpRequest();
+    x.open("GET", location.href, false);
+    x.send();
+    if (x.status !== 200) { return; }
+
+    var html = x.responseText.split(OWNER).join(staff);
+
+    html = html.replace(
+      /cols\.map\(\s*\(c\)\s*=>\s*getDocs\(\s*collection\(db,\s*c\)\s*\)\s*\)/,
+      function () {
+        return 'cols.map((c) => ["ustaStavkalari","ustaDavomat","ustaTolovlari"].includes(c) ? Promise.resolve({ docs: [] }) : getDocs(collection(db, c)))';
+      }
+    );
+
+    var endHead = "</he" + "ad>";
+    var hideCss =
+      "<st" + "yle>#payrollPanel,#ecoMonthlyAllV1,[data-bolim='payroll']{display:none !important;}</st" + "yle>";
+
+    html = html.replace(endHead, function () {
+      return hideCss + endHead;
+    });
+
+    var openTag = "<ht" + "ml ";
+    html = html.replace(openTag, function () {
+      return openTag + 'data-eco-staff="1" ';
+    });
+
+    document.open();
+    document.write(html);
+    document.close();
+  } catch (e) {
+    console.warn("Usta rejimi yoqilmadi", e);
+  }
 })();
+</script>
+
+<script type="module">
+  import { getApp, getApps } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+  import { getFirestore, doc, getDocFromServer } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+  let tries = 0;
+  while (!getApps().length && tries++ < 100) {
+    await new Promise((r) => setTimeout(r, 50));
+  }
+
+  if (getApps().length) {
+    onAuthStateChanged(getAuth(getApp()), async (user) => {
+      if (!user || user.uid === window.ECO_ME) { return; }
+
+      try {
+        let wanted = window.ECO_OWNER_UID;
+
+        if (user.uid !== window.ECO_OWNER_UID) {
+          const snap = await getDocFromServer(
+            doc(getFirestore(getApp()), "ustaAkkauntlar", user.uid)
+          );
+          if (!snap.exists() || snap.data().faol !== true) { return; }
+          wanted = user.uid;
+        }
+
+        if (sessionStorage.getItem("eco-role-reload") === wanted) { return; }
+        sessionStorage.setItem("eco-role-reload", wanted);
+
+        if (wanted === window.ECO_OWNER_UID) {
+          localStorage.removeItem("eco-staff-uid");
+        } else {
+          localStorage.setItem("eco-staff-uid", wanted);
+        }
+
+        location.reload();
+      } catch (e) {
+        console.warn("Rol aniqlanmadi", e);
+      }
+    });
+  }
 </script>
   <meta charset="UTF-8">
   <meta
