@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
+);
+
+html = html.replace("<html ", '<html data-eco-staff="1" ');
+
+document.open();
+document.write(html);
+document.close();
+} catch (e) {
+console.warn("Usta rejimi yoqilmadi", e);
+}
+})();
+</script>
   <meta charset="UTF-8">
   <meta
     name="viewport"
