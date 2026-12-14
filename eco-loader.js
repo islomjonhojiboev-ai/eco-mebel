@@ -1,3 +1,4 @@
+alert("Loader yuklandi");
 /* Eco Mebel yuklovchi: rol (egasi / usta), pastki menyu va ombor bo'limlari. */
 (function () {
 var OWNER = "xtD3NXgcHcbKR" + "Wx9WTclzNXMn4S2";
